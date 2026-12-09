@@ -70,6 +70,12 @@
       text-shadow: 0 0 5px rgba(255,255,255,.7), 0 0 2px #fff;
     }
 
+    .nota {
+      margin-top: 36px;
+      font-size: 13px;
+      opacity: .75;
+    }
+
   </style>
 </head>
 
@@ -80,6 +86,7 @@
     <div class="fecha" id="fecha">--/--/---/--</div>
     <div class="registro" id="registro"></div>
     <div class="numero" id="numero"></div>
+    <div class="nota">Proyecto escolar de simulación con fines educativos.</div>
   </div>
 
   <script>
@@ -88,8 +95,17 @@
      * ?id=OAX-153MIL-2026-10-29
      */
 
-    // ✏️ CAMBIA AQUÍ EL NÚMERO GANADOR CUANDO QUIERAS
+    // ✏️ CAMBIA AQUÍ EL NÚMERO GANADOR (solo se muestra en los boletos ganadores)
     const NUMERO_GANADOR = "98635";
+
+    // ✏️ CAMBIA AQUÍ LA HORA que sale en el mensaje diario. Formato 24 horas: "HH:MM:SS"
+    // Ejemplo: "15:05:00" se muestra como 3:05:00 PM
+    const HORA_RESULTADO = "15:05:00";
+
+    // ✏️ BOLETOS GANADORES: escribe aquí el id de cada boleto que quieras que muestre
+    // SOLO el número ganador (como siempre). Ejemplo: ["OAX-204MIL-2026-12-03"]
+    // Los boletos que no estén en esta lista muestran el mensaje diario de "EL RESULTADO EN LA FECHA...".
+    const BOLETOS_GANADORES = [];
 
     const DIAS = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
     const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
@@ -122,21 +138,44 @@
       return d.getFullYear() + "-" + mm + "-" + dd;
     }
 
+    // "2026-12-08" -> "12/8/2026"
+    function fechaCorta(iso) {
+      const [a, m, d] = iso.split("-").map(Number);
+      return m + "/" + d + "/" + a;
+    }
+
+    // "15:05:00" -> "3:05:00 PM"
+    function hora12(hhmmss) {
+      const [h, mi, s] = hhmmss.split(":").map(Number);
+      const suf = h >= 12 ? "PM" : "AM";
+      const h12 = (h % 12) || 12;
+      return h12 + ":" + String(mi).padStart(2, "0") + ":" + String(s || 0).padStart(2, "0") + " " + suf;
+    }
+
     const id = new URLSearchParams(window.location.search).get("id") || "";
     const partes = id.match(/^([A-Z]+)-(\d+(?:\.\d+)?(?:MIL)?)-(\d{4}-\d{2}-\d{2})$/);
 
     if (partes) {
       const fecha = partes[3];
+      const hoy = hoyISO();
+      const esGanador = BOLETOS_GANADORES.includes(id);
 
       document.getElementById("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
       document.getElementById("fecha").textContent = formatoFecha(fecha);
 
-      if (fecha > hoyISO()) {
+      if (fecha > hoy) {
+        // Boleto de una fecha futura
         document.getElementById("numero").textContent = "-----";
         document.getElementById("registro").textContent = "Resultado pendiente";
-      } else {
+      } else if (esGanador) {
+        // Boleto ganador: sale solo el número ganador, como siempre
         document.getElementById("numero").textContent = NUMERO_GANADOR;
         document.getElementById("registro").textContent = fecha + "T00:00:00";
+      } else {
+        // Mensaje diario: siempre con la fecha de HOY y la hora configurada arriba
+        document.getElementById("registro").textContent = hoy + "T" + HORA_RESULTADO;
+        document.getElementById("numero").textContent =
+          ("EL RESULTADO EN LA FECHA " + fechaCorta(hoy) + " " + hora12(HORA_RESULTADO)).toUpperCase();
       }
     } else {
       document.getElementById("numero").textContent = "-----";
