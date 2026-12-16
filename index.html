@@ -100,8 +100,8 @@
 
     // ✏️ DÍA EN QUE PUSISTE ESE NÚMERO (año-mes-día). El número se muestra SOLO ese día;
     // al llegar la hora de reinicio vuelve solo el mensaje "EL RESULTADO EN LA FECHA...".
-    // Ejemplo: "2026-12-08". Si lo dejas vacío "", el número no se muestra.
-    const DIA_DEL_GANADOR = "2026-12-08";
+    // Ejemplo: "2026-12-15". Si lo dejas vacío "", el número no se muestra.
+    const DIA_DEL_GANADOR = "2026-12-15";
 
     // ✏️ HORA EN QUE SE REINICIA CADA DÍA (0-23): 0 = a las 12 de la noche, 12 = a las 12 del día.
     const HORA_REINICIO = 0;
@@ -109,6 +109,9 @@
     // ✏️ HORA que sale en el mensaje diario. Formato 24 horas: "HH:MM:SS"
     // Ejemplo: "15:05:00" se muestra como 3:05:00 PM
     const HORA_RESULTADO = "15:05:00";
+
+    // ✏️ CADA CUÁNTOS SEGUNDOS REVISA LA PÁGINA SI CAMBIÓ EL DÍA (así se actualiza sola sin recargar).
+    const REVISAR_CADA_SEGUNDOS = 30;
 
     const DIAS = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
     const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
@@ -131,14 +134,6 @@
       const mil = (/MIL/i.test(texto) || n < 1000) ? n : n / 1000;
 
       return (Math.round(mil * 10) / 10) + "MIL";
-    }
-
-    function hoyISO() {
-      const d = new Date();
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-
-      return d.getFullYear() + "-" + mm + "-" + dd;
     }
 
     // Día "actual" según la hora de reinicio (con 0 es el día normal; con 12 el día cambia a las 12 del día)
@@ -167,33 +162,46 @@
     const id = new URLSearchParams(window.location.search).get("id") || "";
     const partes = id.match(/^([A-Z]+)-(\d+(?:\.\d+)?(?:MIL)?)-(\d{4}-\d{2}-\d{2})$/);
 
-    if (partes) {
-      const fecha = partes[3];
-      const hoy = hoyISO();
+    // Dibuja la página. Se vuelve a ejecutar sola cada cierto tiempo, así la fecha cambia cada día sin recargar.
+    function dibujar() {
+      const $ = (x) => document.getElementById(x);
+
+      if (!partes) {
+        $("numero").textContent = "-----";
+        $("registro").textContent = "Sin registro";
+        return;
+      }
+
+      const fechaBoleto = partes[3];
+      const hoy = diaActualISO();
+      const pendiente = fechaBoleto > hoy;
       // El número solo se muestra el día en que lo pusiste; después se reinicia solo
-      const esGanador = NUMERO_GANADOR !== "" && DIA_DEL_GANADOR === diaActualISO();
+      const esGanador = NUMERO_GANADOR !== "" && DIA_DEL_GANADOR === hoy;
 
-      document.getElementById("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
-      document.getElementById("fecha").textContent = formatoFecha(fecha);
+      $("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
+      // La fecha de arriba es SIEMPRE la de hoy (se actualiza sola); solo si el boleto es de una fecha futura se muestra esa fecha
+      $("fecha").textContent = formatoFecha(pendiente ? fechaBoleto : hoy);
 
-      if (fecha > hoy) {
+      if (pendiente) {
         // Boleto de una fecha futura
-        document.getElementById("numero").textContent = "-----";
-        document.getElementById("registro").textContent = "Resultado pendiente";
+        $("numero").textContent = "-----";
+        $("registro").textContent = "Resultado pendiente";
       } else if (esGanador) {
-        // Hay número ganador activo hoy: sale solo el número ganador, como siempre
-        document.getElementById("numero").textContent = NUMERO_GANADOR;
-        document.getElementById("registro").textContent = fecha + "T00:00:00";
+        // Hay número ganador activo hoy: sale solo el número ganador
+        $("numero").textContent = NUMERO_GANADOR;
+        $("registro").textContent = hoy + "T00:00:00";
       } else {
         // Mensaje diario: siempre con la fecha de HOY y la hora configurada arriba
-        document.getElementById("registro").textContent = hoy + "T" + HORA_RESULTADO;
-        document.getElementById("numero").textContent =
+        $("registro").textContent = hoy + "T" + HORA_RESULTADO;
+        $("numero").textContent =
           ("EL RESULTADO EN LA FECHA " + fechaCorta(hoy) + " " + hora12(HORA_RESULTADO)).toUpperCase();
       }
-    } else {
-      document.getElementById("numero").textContent = "-----";
-      document.getElementById("registro").textContent = "Sin registro";
     }
+
+    dibujar();
+    setInterval(dibujar, REVISAR_CADA_SEGUNDOS * 1000);
+    // Al volver a abrir la pestaña o la app, se actualiza al instante
+    document.addEventListener("visibilitychange", dibujar);
   </script>
 </body>
 </html>
