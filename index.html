@@ -102,6 +102,10 @@
     // El número se oculta al pasar estas horas.
     const HORAS_VISIBLE = 8;
 
+    // ✏️ SEGUNDOS que se ve el número cada vez que alguien abre la página.
+    const SEGUNDOS_VISIBLE = 30;
+    const ABIERTA = Date.now();
+
     // ✏️ HORA EN QUE SE REINICIA CADA DÍA (0-23): 0 = a las 12 de la noche, 12 = a las 12 del día.
     const HORA_REINICIO = 0;
 
@@ -110,7 +114,7 @@
     const HORA_RESULTADO = "15:05:00";
 
     // ✏️ CADA CUÁNTOS SEGUNDOS REVISA LA PÁGINA SI CAMBIÓ EL DÍA (así se actualiza sola sin recargar).
-    const REVISAR_CADA_SEGUNDOS = 30;
+    const REVISAR_CADA_SEGUNDOS = 1;
 
     const DIAS = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
     const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
@@ -176,7 +180,8 @@
       const pendiente = fechaBoleto > hoy;
       // El número solo se muestra durante las horas configuradas arriba
       const pasado = Date.now() - new Date(document.lastModified).getTime();
-      const esGanador = NUMERO_GANADOR !== "" && pasado < HORAS_VISIBLE * 3600 * 1000;
+      const esGanador = NUMERO_GANADOR !== "" && pasado < HORAS_VISIBLE * 3600 * 1000 &&
+                        Date.now() - ABIERTA < SEGUNDOS_VISIBLE * 1000;
 
       $("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
       // La fecha de arriba es SIEMPRE la de hoy (se actualiza sola); solo si el boleto es de una fecha futura se muestra esa fecha
