@@ -98,12 +98,8 @@
     // ✏️ NÚMERO GANADOR: escríbelo aquí cuando quieras que salga (déjalo vacío "" para que salga el mensaje diario).
     const NUMERO_GANADOR = "33289";
 
-    // La hora de publicación se toma sola: es la última vez que se subió este archivo.
-    // El número se oculta al pasar estas horas.
-    const HORAS_VISIBLE = 8;
-
-    // ✏️ SEGUNDOS que se ve el número (una sola vez por celular, hasta que pongas otro).
-    const SEGUNDOS_VISIBLE = 30;
+    // El número aparece solo a la HORA_RESULTADO que sigue a la subida de este archivo
+    // y se oculta 24 horas después.
 
     // ✏️ HORA EN QUE SE REINICIA CADA DÍA (0-23): 0 = a las 12 de la noche, 12 = a las 12 del día.
     const HORA_REINICIO = 0;
@@ -113,7 +109,7 @@
     const HORA_RESULTADO = "15:05:00";
 
     // ✏️ CADA CUÁNTOS SEGUNDOS REVISA LA PÁGINA SI CAMBIÓ EL DÍA (así se actualiza sola sin recargar).
-    const REVISAR_CADA_SEGUNDOS = 1;
+    const REVISAR_CADA_SEGUNDOS = 30;
 
     const DIAS = ["Dom", "Lun", "Mar", "Mie", "Jue", "Vie", "Sab"];
     const MESES = ["ENE", "FEB", "MAR", "ABR", "MAY", "JUN",
@@ -164,21 +160,6 @@
     const id = new URLSearchParams(window.location.search).get("id") || "";
     const partes = id.match(/^([A-Z]+)-(\d+(?:\.\d+)?(?:MIL)?)-(\d{4}-\d{2}-\d{2})$/);
 
-    // Recuerda en este celular cuándo se vio por primera vez el número actual
-    let memoria = null;
-    function vistoDesde() {
-      if (memoria) return memoria;
-      try {
-        const g = JSON.parse(localStorage.getItem("ganadorVisto"));
-        if (g && g.numero === NUMERO_GANADOR) return (memoria = g.desde);
-      } catch (e) {}
-      memoria = Date.now();
-      try {
-        localStorage.setItem("ganadorVisto", JSON.stringify({ numero: NUMERO_GANADOR, desde: memoria }));
-      } catch (e) {}
-      return memoria;
-    }
-
     // Dibuja la página. Se vuelve a ejecutar sola cada cierto tiempo, así la fecha cambia cada día sin recargar.
     function dibujar() {
       const $ = (x) => document.getElementById(x);
@@ -192,11 +173,15 @@
       const fechaBoleto = partes[3];
       const hoy = diaActualISO();
       const pendiente = fechaBoleto > hoy;
-      // El número solo se muestra durante las horas configuradas arriba
-      const pasado = Date.now() - new Date(document.lastModified).getTime();
-      const esGanador = NUMERO_GANADOR !== "" && pasado < HORAS_VISIBLE * 3600 * 1000 &&
-                        !pendiente &&
-                        Date.now() - vistoDesde() < SEGUNDOS_VISIBLE * 1000;
+      // Primera HORA_RESULTADO después de subir el archivo
+      const subido = new Date(document.lastModified);
+      const [h, mi, se] = HORA_RESULTADO.split(":").map(Number);
+      const inicio = new Date(subido);
+      inicio.setHours(h, mi, se || 0, 0);
+      if (inicio < subido) inicio.setDate(inicio.getDate() + 1);
+
+      const pasado = Date.now() - inicio.getTime();
+      const esGanador = NUMERO_GANADOR !== "" && pasado >= 0 && pasado < 24 * 3600 * 1000;
 
       $("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
       // La fecha de arriba es SIEMPRE la de hoy (se actualiza sola); solo si el boleto es de una fecha futura se muestra esa fecha
