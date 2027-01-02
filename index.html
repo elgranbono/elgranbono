@@ -98,10 +98,9 @@
     // ✏️ NÚMERO GANADOR: escríbelo aquí cuando quieras que salga (déjalo vacío "" para que salga el mensaje diario).
     const NUMERO_GANADOR = "33289";
 
-    // ✏️ DÍA EN QUE PUSISTE ESE NÚMERO (año-mes-día). El número se muestra SOLO ese día;
-    // al llegar la hora de reinicio vuelve solo el mensaje "EL RESULTADO EN LA FECHA...".
-    // Ejemplo: "2026-12-15". Si lo dejas vacío "", el número no se muestra.
-    const DIA_DEL_GANADOR = "2026-12-30";
+    // La hora de publicación se toma sola: es la última vez que se subió este archivo.
+    // El número se oculta al pasar estas horas.
+    const HORAS_VISIBLE = 8;
 
     // ✏️ HORA EN QUE SE REINICIA CADA DÍA (0-23): 0 = a las 12 de la noche, 12 = a las 12 del día.
     const HORA_REINICIO = 0;
@@ -175,8 +174,9 @@
       const fechaBoleto = partes[3];
       const hoy = diaActualISO();
       const pendiente = fechaBoleto > hoy;
-      // El número solo se muestra el día en que lo pusiste; después se reinicia solo
-      const esGanador = NUMERO_GANADOR !== "" && DIA_DEL_GANADOR === hoy;
+      // El número solo se muestra durante las horas configuradas arriba
+      const pasado = Date.now() - new Date(document.lastModified).getTime();
+      const esGanador = NUMERO_GANADOR !== "" && pasado < HORAS_VISIBLE * 3600 * 1000;
 
       $("sorteo").textContent = partes[1] + " " + aMil(partes[2]);
       // La fecha de arriba es SIEMPRE la de hoy (se actualiza sola); solo si el boleto es de una fecha futura se muestra esa fecha
@@ -187,7 +187,7 @@
         $("numero").textContent = "-----";
         $("registro").textContent = "Resultado pendiente";
       } else if (esGanador) {
-        // Hay número ganador activo hoy: sale solo el número ganador
+        // Número ganador visible
         $("numero").textContent = NUMERO_GANADOR;
         $("registro").textContent = hoy + "T00:00:00";
       } else {
